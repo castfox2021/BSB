@@ -293,3 +293,9 @@ def test_compute_trend_guidance():
     down_res = _compute_trend_guidance(down_bars)
     assert down_res["trend"] == "DOWN"
     assert "추매 금지" in down_res["label"]
+
+    sell_res = _compute_trend_guidance(up_bars, avg_price=D("100"), current_price=D("103"))
+    assert D(sell_res["breakeven_price"]) == D("100.5")
+    assert D(sell_res["target1_price"]) == D("102.5")
+    assert D(sell_res["target2_price"]) == D("105")
+    assert "익절권" in sell_res["sell_label"]

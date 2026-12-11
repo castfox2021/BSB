@@ -274,6 +274,7 @@ export type PositionRow = {
   protectionTone?: Tone;
   trendLabel?: string;
   trendTone?: Tone;
+  sellLabel?: string;
 };
 
 export function PositionTable({
@@ -287,6 +288,7 @@ export function PositionTable({
 }) {
   if (rows.length === 0) return <EmptyState message={emptyMessage} />;
   const showTrend = rows.some((r) => Boolean(r.trendLabel));
+  const showSell = rows.some((r) => Boolean(r.sellLabel));
   return (
     <>
       <div className="hidden overflow-x-auto rounded-lg border border-[#1E2536] bg-[#0E1119] md:block">
@@ -299,6 +301,7 @@ export function PositionTable({
               <th scope="col" className="px-3 py-2.5 text-right">수익률</th>
               <th scope="col" className="px-3 py-2.5 text-right">평가손익</th>
               {showTrend && <th scope="col" className="px-3 py-2.5 text-right">추세 · 추매 판단</th>}
+              {showSell && <th scope="col" className="px-3 py-2.5 text-right">매도 가이드</th>}
               <th scope="col" className="px-3 py-2.5 text-right">진입 구분</th>
             </tr>
           </thead>
@@ -327,6 +330,11 @@ export function PositionTable({
                 {showTrend && (
                   <td className="px-3 py-2.5 text-right">
                     {r.trendLabel ? <StatusBadge tone={r.trendTone ?? 'neutral'} label={r.trendLabel} /> : '—'}
+                  </td>
+                )}
+                {showSell && (
+                  <td className="px-3 py-2.5 text-right tabular-nums text-zinc-200">
+                    {r.sellLabel ?? '—'}
                   </td>
                 )}
                 <td className="px-3 py-2.5 text-right">

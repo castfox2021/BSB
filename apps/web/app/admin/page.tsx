@@ -30,7 +30,19 @@ type LiveTrade = {
   closed_at?: string;
 };
 type AuditRow = { id: number; type: string; details?: { symbol?: string; entry_mode?: string; order_krw?: string }; created_at: string };
-type TrendInfo = { trend: 'UP' | 'DOWN' | 'FLAT'; label: string; advice: string; ma5: string | null; ma20: string | null };
+type TrendInfo = {
+  trend: 'UP' | 'DOWN' | 'FLAT';
+  label: string;
+  advice: string;
+  ma5: string | null;
+  ma20: string | null;
+  breakeven_price?: string | null;
+  target1_price?: string | null;
+  target2_price?: string | null;
+  stop_price?: string | null;
+  sell_label?: string;
+  sell_advice?: string;
+};
 
 function entryModeMeta(mode?: string): { label: string; tone: 'buy' | 'ok' | 'warn' | 'neutral' } {
   if (mode === 'ma_golden_cross') return { label: '이평선 골든크로스', tone: 'buy' };
@@ -127,6 +139,7 @@ export default function AdminHomePage() {
         protectionTone: meta.tone,
         trendLabel: tr?.label ?? '추세 확인 중',
         trendTone,
+        sellLabel: tr?.sell_label ?? '—',
       };
     });
 
@@ -314,10 +327,38 @@ export default function AdminHomePage() {
                 </span>
               </div>
               {trendBySymbol[selectedRow.row.symbol] && (
-                <div className="border-t border-[#1E2536] pt-2 font-sans">
-                  <p className="text-[11px] text-zinc-400">추세 · 추가 매수 판단</p>
-                  <p className="mt-1 font-semibold text-zinc-100">{trendBySymbol[selectedRow.row.symbol].label}</p>
-                  <p className="mt-0.5 text-zinc-400">{trendBySymbol[selectedRow.row.symbol].advice}</p>
+                <div className="space-y-3 border-t border-[#1E2536] pt-3 font-sans">
+                  <div>
+                    <p className="text-[11px] text-zinc-400">추세 · 추가 매수 판단</p>
+                    <p className="mt-1 font-semibold text-zinc-100">{trendBySymbol[selectedRow.row.symbol].label}</p>
+                    <p className="mt-0.5 text-zinc-400">{trendBySymbol[selectedRow.row.symbol].advice}</p>
+                  </div>
+                  {trendBySymbol[selectedRow.row.symbol].breakeven_price && (
+                    <div className="rounded-lg border border-[#1E2536] bg-[#121620] p-3">
+                      <p className="text-[11px] font-semibold text-zinc-200">매도 목표가 가이드</p>
+                      <div className="mt-2 space-y-1 font-mono text-[11px]">
+                        <div className="flex justify-between">
+                          <span className="text-zinc-400">본전가 (+0.5% 수수료)</span>
+                          <span>{formatKrw(trendBySymbol[selectedRow.row.symbol].breakeven_price)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-zinc-400">1차 목표가 (+2.5%)</span>
+                          <span className="text-rose-400">{formatKrw(trendBySymbol[selectedRow.row.symbol].target1_price)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-zinc-400">2차 목표가 (+5.0%)</span>
+                          <span className="text-rose-400">{formatKrw(trendBySymbol[selectedRow.row.symbol].target2_price)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-zinc-400">손절 기준 (-5.0%)</span>
+                          <span className="text-sky-400">{formatKrw(trendBySymbol[selectedRow.row.symbol].stop_price)}</span>
+                        </div>
+                      </div>
+                      <p className="mt-2 font-sans text-[11px] text-zinc-300">
+                        {trendBySymbol[selectedRow.row.symbol].sell_advice}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

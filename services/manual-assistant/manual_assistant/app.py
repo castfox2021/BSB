@@ -461,8 +461,11 @@ def create_app(
             if not cur or cur == "KRW":
                 continue
             sym = f"KRW-{cur}"
+            avg_p = D(str(acc.get("average_price") or "0")) if acc.get("average_price") else None
+            ticker = mkt.latest.get(sym, {}).get("ticker") if getattr(mkt, "latest", None) else None
+            cur_p = D(str(ticker["price"])) if ticker and ticker.get("price") else None
             bars = mkt.book.load_contiguous(sym, limit=30) if getattr(mkt, "book", None) else []
-            out[sym] = _compute_trend_guidance(bars)
+            out[sym] = _compute_trend_guidance(bars, avg_price=avg_p, current_price=cur_p)
         return {"items": out}
 
     @app.get("/api/private/orders")
