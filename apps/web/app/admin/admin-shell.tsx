@@ -16,10 +16,9 @@ const adminMenus = [
   { href: '/admin/market', label: '시장', match: (p: string) => p.startsWith('/admin/market') },
   {
     href: '/admin/trading',
-    label: '거래',
+    label: '체결·손익',
     match: (p: string) => p.startsWith('/admin/trading') || p.startsWith('/admin/analytics'),
   },
-  { href: '/admin/lab', label: '전략', match: (p: string) => p.startsWith('/admin/lab') },
   { href: '/admin/settings', label: '설정', match: (p: string) => p.startsWith('/admin/settings') },
 ] as const;
 
@@ -147,7 +146,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         {/* Mobile bottom navigation (navigation only — never order/save buttons) */}
         <nav
           aria-label="하단 빠른 메뉴"
-          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[#1E2536] bg-[#0B0E14]/95 py-1.5 text-center text-[11px] backdrop-blur sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#1E2536] bg-[#0B0E14]/95 py-1.5 text-center text-[11px] backdrop-blur sm:hidden"
         >
           {adminMenus.map((m) => {
             const active = m.match(pathname);

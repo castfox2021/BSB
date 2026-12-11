@@ -94,28 +94,21 @@ export function AdminStatusBar({ status }: { status: UnifiedAdminStatus }) {
       className="border-b border-[#1E2536] bg-[#0E1119] py-2"
     >
       <div className={`${TOKENS.container} flex flex-wrap items-center gap-2`}>
-        <StatusBadge tone={status.headlineTone} label={status.headline} />
         <StatusBadge
           tone={status.reversionBuyAllowed ? 'buy' : 'danger'}
           label={status.reversionBuyAllowed ? '급락 반등 매수 허용' : '급락 반등 매수 차단'}
         />
         <StatusBadge
-          tone={status.autoBuyOnly ? (status.orderAllowed ? 'ok' : 'warn') : 'neutral'}
-          label={status.autoBuyOnly ? '자동매수 ON' : '자동매수 OFF'}
-        />
-        <StatusBadge
-          tone={status.controlState === 'RUNNING' ? 'ok' : status.controlState === 'EMERGENCY_STOP' ? 'danger' : 'warn'}
-          label={`관제 ${status.controlState}`}
-        />
-        <FreshnessIndicator
-          freshCount={status.freshCount}
-          watchCount={status.watchCount}
-          connected={status.marketConnected}
+          tone="neutral"
+          label={`1회 매수 ${formatKrw(status.policy?.max_entry_krw)}`}
         />
         <StatusBadge
           tone={status.privateConnected ? 'ok' : 'warn'}
-          label={status.privateConnected ? 'Private API 연결' : 'Private API 미연결'}
+          label={status.privateConnected ? '빗썸 API 연결' : '빗썸 API 미연결'}
         />
+        {status.controlState === 'EMERGENCY_STOP' && (
+          <StatusBadge tone="danger" label="긴급 정지 중" />
+        )}
         <span className="font-mono text-[11px] tabular-nums text-zinc-500 sm:ml-auto">
           마지막 분석 {status.lastAnalysisAt ? kst(status.lastAnalysisAt) : '—'}
         </span>
