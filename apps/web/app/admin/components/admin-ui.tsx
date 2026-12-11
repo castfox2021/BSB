@@ -272,6 +272,8 @@ export type PositionRow = {
   pnlKrw: number | null;
   protection: string;
   protectionTone?: Tone;
+  trendLabel?: string;
+  trendTone?: Tone;
 };
 
 export function PositionTable({
@@ -284,6 +286,7 @@ export function PositionTable({
   onSelect?: (row: PositionRow) => void;
 }) {
   if (rows.length === 0) return <EmptyState message={emptyMessage} />;
+  const showTrend = rows.some((r) => Boolean(r.trendLabel));
   return (
     <>
       <div className="hidden overflow-x-auto rounded-lg border border-[#1E2536] bg-[#0E1119] md:block">
@@ -295,7 +298,8 @@ export function PositionTable({
               <th scope="col" className="px-3 py-2.5 text-right">현재가</th>
               <th scope="col" className="px-3 py-2.5 text-right">수익률</th>
               <th scope="col" className="px-3 py-2.5 text-right">평가손익</th>
-              <th scope="col" className="px-3 py-2.5 text-right">보호 상태</th>
+              {showTrend && <th scope="col" className="px-3 py-2.5 text-right">추세 · 추매 판단</th>}
+              <th scope="col" className="px-3 py-2.5 text-right">진입 구분</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1E2536]/60">
@@ -320,6 +324,11 @@ export function PositionTable({
                 <td className={`px-3 py-2.5 text-right font-semibold tabular-nums ${krPnlColor(r.pnlKrw)}`}>
                   {r.pnlKrw != null ? formatKrw(r.pnlKrw, true) : '—'}
                 </td>
+                {showTrend && (
+                  <td className="px-3 py-2.5 text-right">
+                    {r.trendLabel ? <StatusBadge tone={r.trendTone ?? 'neutral'} label={r.trendLabel} /> : '—'}
+                  </td>
+                )}
                 <td className="px-3 py-2.5 text-right">
                   <StatusBadge tone={r.protectionTone ?? 'neutral'} label={r.protection} />
                 </td>
@@ -337,11 +346,14 @@ export function PositionTable({
             onClick={() => onSelect?.(r)}
             className={`${TOKENS.subCard} w-full p-3 text-left text-xs`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <span className="font-semibold text-zinc-100">
                 {r.name} <span className="font-mono text-[11px] text-zinc-500">({r.symbol.replace('KRW-', '')})</span>
               </span>
-              <StatusBadge tone={r.protectionTone ?? 'neutral'} label={r.protection} />
+              <div className="flex flex-wrap gap-1">
+                {r.trendLabel && <StatusBadge tone={r.trendTone ?? 'neutral'} label={r.trendLabel} />}
+                <StatusBadge tone={r.protectionTone ?? 'neutral'} label={r.protection} />
+              </div>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-1 font-mono text-[11px] tabular-nums text-zinc-400">
               <span>평균 {r.avgPrice > 0 ? `${Math.round(r.avgPrice).toLocaleString('ko-KR')}원` : '—'}</span>

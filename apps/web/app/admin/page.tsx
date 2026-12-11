@@ -30,6 +30,7 @@ type LiveTrade = {
   closed_at?: string;
 };
 type AuditRow = { id: number; type: string; details?: { symbol?: string; entry_mode?: string; order_krw?: string }; created_at: string };
+type TrendInfo = { trend: 'UP' | 'DOWN' | 'FLAT'; label: string; advice: string; ma5: string | null; ma20: string | null };
 
 function entryModeMeta(mode?: string): { label: string; tone: 'buy' | 'ok' | 'warn' | 'neutral' } {
   if (mode === 'ma_golden_cross') return { label: '이평선 골든크로스', tone: 'buy' };
@@ -47,6 +48,7 @@ export default function AdminHomePage() {
   const [watching, setWatching] = useState<WatchItem[]>([]);
   const [liveTrades, setLiveTrades] = useState<LiveTrade[]>([]);
   const [entryModeBySymbol, setEntryModeBySymbol] = useState<Record<string, string>>({});
+  const [trendBySymbol, setTrendBySymbol] = useState<Record<string, TrendInfo>>({});
   const [todayLiveRealized, setTodayLiveRealized] = useState<number>(0);
   const [fetchError, setFetchError] = useState('');
   const [selectedRow, setSelectedRow] = useState<{ row: PositionRow; raw?: RealAccount } | null>(null);
@@ -55,7 +57,7 @@ export default function AdminHomePage() {
     let active = true;
     const load = async () => {
       try {
-        const [acc, ticks, strat, liveToday, liveAll, aud] = await Promise.all([
+        const [acc, ticks, strat, liveToday, liveAll, aud, trendRes] = await Promise.all([
           api<{ items?: RealAccount[] }>('private/accounts').catch(() => ({ items: [] })),
           api<{ items?: TickerItem[] }>('public/market/tickers?limit=500').catch(() => ({ items: [] })),
           api<{ watching_items?: WatchItem[] }>('public/strategies/overview').catch(() => ({ watching_items: [] })),
@@ -64,6 +66,7 @@ export default function AdminHomePage() {
           })),
           api<{ trades?: LiveTrade[] }>('analytics/query?mode=LIVE&period=all').catch(() => ({ trades: [] })),
           api<{ items?: AuditRow[] }>('admin/audit-logs?limit=50').catch(() => ({ items: [] })),
+          api<{ items?: Record<string, TrendInfo> }>('admin/holdings/trend').catch(() => ({ items: {} })),
         ]);
         if (!active) return;
         setAccounts(acc.items ?? []);
@@ -85,6 +88,7 @@ export default function AdminHomePage() {
           }
         }
         setEntryModeBySymbol(emap);
+        setTrendBySymbol(trendRes.items ?? {});
         setFetchError('');
       } catch {
         if (active) setFetchError('운영 데이터를 불러올 수 없습니다.');
@@ -109,6 +113,8 @@ export default function AdminHomePage() {
       const pnlKrw = avg > 0 && cur > 0 ? (cur - avg) * qty : null;
       const pnlPct = avg > 0 && cur > 0 ? (cur / avg - 1) * 100 : null;
       const meta = entryModeMeta(entryModeBySymbol[sym]);
+      const tr = trendBySymbol[sym];
+      const trendTone = tr?.trend === 'UP' ? 'profit' : tr?.trend === 'DOWN' ? 'loss' : 'neutral';
       return {
         id: `live-${a.currency}`,
         name: names[sym] || a.currency,
@@ -119,6 +125,8 @@ export default function AdminHomePage() {
         pnlKrw,
         protection: meta.label,
         protectionTone: meta.tone,
+        trendLabel: tr?.label ?? '추세 확인 중',
+        trendTone,
       };
     });
 
@@ -305,6 +313,13 @@ export default function AdminHomePage() {
                   {selectedRow.row.pnlKrw != null ? formatKrw(selectedRow.row.pnlKrw, true) : '—'}
                 </span>
               </div>
+              {trendBySymbol[selectedRow.row.symbol] && (
+                <div className="border-t border-[#1E2536] pt-2 font-sans">
+                  <p className="text-[11px] text-zinc-400">추세 · 추가 매수 판단</p>
+                  <p className="mt-1 font-semibold text-zinc-100">{trendBySymbol[selectedRow.row.symbol].label}</p>
+                  <p className="mt-0.5 text-zinc-400">{trendBySymbol[selectedRow.row.symbol].advice}</p>
+                </div>
+              )}
             </div>
             <div className="flex justify-end">
               <button

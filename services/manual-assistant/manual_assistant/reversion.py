@@ -28,6 +28,48 @@ def _is_ma_golden_cross(bars: list[dict], short_win: int = 5, long_win: int = 20
     last_bar = bars[-1]
     bullish_candle = D(last_bar["close"]) > D(last_bar["open"])
     return prev_short <= prev_long and cur_short > cur_long and cur_short > prev_short and bullish_candle
+
+
+def _compute_trend_guidance(bars: list[dict], short_win: int = 5, long_win: int = 20) -> dict:
+    """Compute short-term MA5/MA20 trend and add-on buy guidance for held coins."""
+    if len(bars) < long_win + 1:
+        return {
+            "trend": "FLAT",
+            "label": "데이터 수집 중 · 관망",
+            "advice": "1분봉 20개 수집 중입니다. 잠시 후 추세를 확인하세요.",
+            "ma5": None,
+            "ma20": None,
+        }
+    closes = [D(b["close"]) for b in bars[-(long_win + 1) :]]
+    prev_ma5 = sum(closes[-1 - short_win : -1], D(0)) / D(short_win)
+    ma5 = sum(closes[-short_win:], D(0)) / D(short_win)
+    ma20 = sum(closes[1:], D(0)) / D(long_win)
+    cur = closes[-1]
+    ma5_s = decimal_text(ma5)
+    ma20_s = decimal_text(ma20)
+    if ma5 > ma20 and ma5 > prev_ma5 and cur >= ma5:
+        return {
+            "trend": "UP",
+            "label": "상승 중 · 추매 가능",
+            "advice": "단기 이평선(5선 > 20선) 상승 추세입니다. 추가 매수 가능합니다.",
+            "ma5": ma5_s,
+            "ma20": ma20_s,
+        }
+    if ma5 < ma20 and ma5 <= prev_ma5:
+        return {
+            "trend": "DOWN",
+            "label": "하락 중 · 추매 금지(지켜보기)",
+            "advice": "단기 하락 추세(5선 < 20선)입니다. 추매하지 말고 지켜보세요.",
+            "ma5": ma5_s,
+            "ma20": ma20_s,
+        }
+    return {
+        "trend": "FLAT",
+        "label": "횡보/전환 · 관망",
+        "advice": "추세 전환 구간입니다. 방향 확인 후 추매 여부를 결정하세요.",
+        "ma5": ma5_s,
+        "ma20": ma20_s,
+    }
 logger = logging.getLogger("bsb.manual.reversion")
 
 

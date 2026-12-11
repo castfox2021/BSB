@@ -277,3 +277,19 @@ def test_ma_golden_cross_entry_mode_triggers_auto_buy(tmp_path):
         {"open": "91", "close": "135"},
     ])
     assert _is_ma_golden_cross(cross_bars) is True
+
+
+def test_compute_trend_guidance():
+    from manual_assistant.reversion import _compute_trend_guidance
+
+    assert _compute_trend_guidance([{"close": "100"}] * 10)["trend"] == "FLAT"
+
+    up_bars = [{"close": str(100 + i)} for i in range(21)]
+    up_res = _compute_trend_guidance(up_bars)
+    assert up_res["trend"] == "UP"
+    assert "추매 가능" in up_res["label"]
+
+    down_bars = [{"close": str(120 - i)} for i in range(21)]
+    down_res = _compute_trend_guidance(down_bars)
+    assert down_res["trend"] == "DOWN"
+    assert "추매 금지" in down_res["label"]

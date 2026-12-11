@@ -449,6 +449,22 @@ def create_app(
             "allocated_to_strategy": False,
         }
 
+    @app.get("/api/admin/holdings/trend")
+    def admin_holdings_trend():
+        from .reversion import _compute_trend_guidance
+
+        accs = app.state.private.rows("private_accounts")
+        mkt = market()
+        out: dict[str, dict] = {}
+        for acc in accs:
+            cur = str(acc.get("currency") or "").upper()
+            if not cur or cur == "KRW":
+                continue
+            sym = f"KRW-{cur}"
+            bars = mkt.book.load_contiguous(sym, limit=30) if getattr(mkt, "book", None) else []
+            out[sym] = _compute_trend_guidance(bars)
+        return {"items": out}
+
     @app.get("/api/private/orders")
     def private_orders():
         return {"items": app.state.private.rows("private_orders")}
