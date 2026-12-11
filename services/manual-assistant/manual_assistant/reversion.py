@@ -863,7 +863,7 @@ class ReversionLab:
                         "first_buy_price": D(row["price"]) if buy_mode == "immediate" else None,
                     }
                     if buy_mode == "immediate":
-                        self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac})
+                        self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac, "entry_mode": "immediate"})
                         logger.warning("reversion_watch added (immediate, frac=%s): %s", frac, symbol)
                     else:
                         logger.warning("reversion_watch added (waiting candle_bounce): %s", symbol)
@@ -900,7 +900,7 @@ class ReversionLab:
                     frac = "0.5" if split_on else "1"
                     watched["split_step"] = 1 if split_on else 0
                     watched["first_buy_price"] = price
-                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac})
+                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac, "entry_mode": "candle_bounce"})
                     logger.warning("reversion_watch bounce confirmed (candle_bounce, frac=%s): %s", frac, symbol)
             elif config.get("buy_entry_mode") == "ma_golden_cross" and not watched.get("bounce_bought"):
                 if _is_ma_golden_cross(bars):
@@ -909,12 +909,12 @@ class ReversionLab:
                     frac = "0.5" if split_on else "1"
                     watched["split_step"] = 1 if split_on else 0
                     watched["first_buy_price"] = price
-                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac})
+                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac, "entry_mode": "ma_golden_cross"})
                     logger.warning("reversion_watch ma_golden_cross confirmed (frac=%s): %s", frac, symbol)
             if config.get("split_buy_enabled") and watched.get("split_step") == 1 and watched.get("first_buy_price"):
                 if price <= D(watched["first_buy_price"]) * D("0.98"):
                     watched["split_step"] = 2
-                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": "0.5"})
+                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": "0.5", "entry_mode": "split_drop"})
                     logger.warning("reversion_watch 2nd split buy (-2%% drop): %s", symbol)
 
             # Drop-Base-Rebound pattern check

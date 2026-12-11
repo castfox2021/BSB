@@ -195,7 +195,15 @@ function TradingContent() {
                     const sym = String(d.symbol ?? d.market ?? '—');
                     const side = String(d.side ?? (a.type.includes('buy') ? 'BUY' : a.type.includes('sell') ? 'SELL' : '—'));
                     const amt = d.order_krw ?? d.amount_krw ?? d.price ?? null;
-                    const src = String(d.exchange ?? (a.type.startsWith('auto_') ? '자동엔진' : '관리/회원'));
+                    const entryTag =
+                      d.entry_mode === 'ma_golden_cross'
+                        ? '이평선 골든크로스'
+                        : d.entry_mode === 'candle_bounce'
+                          ? '양봉 반전'
+                          : d.entry_mode === 'immediate' || d.entry_mode === 'split_drop'
+                            ? '급락 즉시'
+                            : null;
+                    const src = entryTag ?? String(d.exchange ?? (a.type.startsWith('auto_') ? '자동엔진' : '관리/회원'));
                     return (
                       <tr key={a.id}>
                         <td className="px-3 py-2 tabular-nums text-zinc-400">{kst(a.created_at)}</td>

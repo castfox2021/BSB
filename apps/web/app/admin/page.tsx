@@ -29,6 +29,15 @@ type LiveTrade = {
   realized_pnl?: string;
   closed_at?: string;
 };
+type AuditRow = { id: number; type: string; details?: { symbol?: string; entry_mode?: string; order_krw?: string }; created_at: string };
+
+function entryModeMeta(mode?: string): { label: string; tone: 'buy' | 'ok' | 'warn' | 'neutral' } {
+  if (mode === 'ma_golden_cross') return { label: '이평선 골든크로스', tone: 'buy' };
+  if (mode === 'candle_bounce') return { label: '양봉 반전 매수', tone: 'ok' };
+  if (mode === 'immediate' || mode === 'split_drop') return { label: '급락 즉시 매수', tone: 'warn' };
+  if (mode === 'strategy') return { label: '일반 전략 매수', tone: 'neutral' };
+  return { label: '수동/기존 보유', tone: 'neutral' };
+}
 
 export default function AdminHomePage() {
   const { status } = useAdminStatus();
@@ -37,6 +46,7 @@ export default function AdminHomePage() {
   const [names, setNames] = useState<Record<string, string>>({});
   const [watching, setWatching] = useState<WatchItem[]>([]);
   const [liveTrades, setLiveTrades] = useState<LiveTrade[]>([]);
+  const [entryModeBySymbol, setEntryModeBySymbol] = useState<Record<string, string>>({});
   const [todayLiveRealized, setTodayLiveRealized] = useState<number>(0);
   const [fetchError, setFetchError] = useState('');
   const [selectedRow, setSelectedRow] = useState<{ row: PositionRow; raw?: RealAccount } | null>(null);
@@ -45,7 +55,7 @@ export default function AdminHomePage() {
     let active = true;
     const load = async () => {
       try {
-        const [acc, ticks, strat, liveToday, liveAll] = await Promise.all([
+        const [acc, ticks, strat, liveToday, liveAll, aud] = await Promise.all([
           api<{ items?: RealAccount[] }>('private/accounts').catch(() => ({ items: [] })),
           api<{ items?: TickerItem[] }>('public/market/tickers?limit=500').catch(() => ({ items: [] })),
           api<{ watching_items?: WatchItem[] }>('public/strategies/overview').catch(() => ({ watching_items: [] })),
@@ -53,6 +63,7 @@ export default function AdminHomePage() {
             summary: undefined,
           })),
           api<{ trades?: LiveTrade[] }>('analytics/query?mode=LIVE&period=all').catch(() => ({ trades: [] })),
+          api<{ items?: AuditRow[] }>('admin/audit-logs?limit=50').catch(() => ({ items: [] })),
         ]);
         if (!active) return;
         setAccounts(acc.items ?? []);
@@ -67,6 +78,13 @@ export default function AdminHomePage() {
         setWatching(strat.watching_items ?? []);
         setTodayLiveRealized(Number(liveToday?.summary?.realized_pnl_krw ?? 0));
         setLiveTrades((liveAll.trades ?? []).slice(-5).reverse());
+        const emap: Record<string, string> = {};
+        for (const a of aud.items ?? []) {
+          if (a.type === 'auto_buy_submitted' && a.details?.symbol && !emap[a.details.symbol]) {
+            emap[a.details.symbol] = String(a.details.entry_mode || 'immediate');
+          }
+        }
+        setEntryModeBySymbol(emap);
         setFetchError('');
       } catch {
         if (active) setFetchError('운영 데이터를 불러올 수 없습니다.');
@@ -90,6 +108,7 @@ export default function AdminHomePage() {
       const cur = prices[sym] ?? 0;
       const pnlKrw = avg > 0 && cur > 0 ? (cur - avg) * qty : null;
       const pnlPct = avg > 0 && cur > 0 ? (cur / avg - 1) * 100 : null;
+      const meta = entryModeMeta(entryModeBySymbol[sym]);
       return {
         id: `live-${a.currency}`,
         name: names[sym] || a.currency,
@@ -98,8 +117,8 @@ export default function AdminHomePage() {
         currentPrice: cur,
         pnlPct,
         pnlKrw,
-        protection: '수동 관리',
-        protectionTone: 'neutral',
+        protection: meta.label,
+        protectionTone: meta.tone,
       };
     });
 

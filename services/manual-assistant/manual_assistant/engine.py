@@ -811,13 +811,15 @@ class Engine:
                 order_uuid = result if isinstance(result, str) else result.get("uuid")
                 if params["order_type"] == "limit" and order_uuid:
                     self.pending_limit_cancels.append((time.monotonic() + 20.0, symbol, order_uuid))
-                logger.warning("auto_buy submitted for %s: uuid=%s (%s)", symbol, order_uuid, params["order_type"])
+                entry_mode = str(item.get("entry_mode") or ("immediate" if is_reversion else "strategy"))
+                logger.warning("auto_buy submitted for %s: uuid=%s (%s, entry_mode=%s)", symbol, order_uuid, params["order_type"], entry_mode)
                 with self.store.connect() as conn:
                     self.store.audit(
                         conn,
                         "auto_buy_submitted",
                         {
                             "symbol": symbol,
+                            "entry_mode": entry_mode,
                             "version_id": version_id,
                             "order_type": params["order_type"],
                             "price": params["price"],
