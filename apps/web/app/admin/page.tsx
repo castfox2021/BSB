@@ -133,6 +133,8 @@ export default function AdminHomePage() {
         symbol: sym,
         avgPrice: avg,
         currentPrice: cur,
+        costKrw: avg > 0 && qty > 0 ? avg * qty : null,
+        evalKrw: cur > 0 && qty > 0 ? cur * qty : null,
         pnlPct,
         pnlKrw,
         protection: meta.label,

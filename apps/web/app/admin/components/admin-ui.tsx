@@ -268,6 +268,8 @@ export type PositionRow = {
   symbol: string;
   avgPrice: number;
   currentPrice: number;
+  costKrw?: number | null;
+  evalKrw?: number | null;
   pnlPct: number | null;
   pnlKrw: number | null;
   protection: string;
@@ -276,6 +278,14 @@ export type PositionRow = {
   trendTone?: Tone;
   sellLabel?: string;
 };
+
+function formatUnitPrice(p: number): string {
+  if (!(p > 0)) return '—';
+  if (p < 100) {
+    return `${p.toLocaleString('ko-KR', { maximumFractionDigits: p < 10 ? 4 : 2 })}원`;
+  }
+  return `${Math.round(p).toLocaleString('ko-KR')}원`;
+}
 
 export function PositionTable({
   rows,
@@ -287,6 +297,7 @@ export function PositionTable({
   onSelect?: (row: PositionRow) => void;
 }) {
   if (rows.length === 0) return <EmptyState message={emptyMessage} />;
+  const showAmounts = rows.some((r) => r.costKrw != null || r.evalKrw != null);
   const showTrend = rows.some((r) => Boolean(r.trendLabel));
   const showSell = rows.some((r) => Boolean(r.sellLabel));
   return (
@@ -298,6 +309,7 @@ export function PositionTable({
               <th scope="col" className="px-3 py-2.5">종목</th>
               <th scope="col" className="px-3 py-2.5 text-right">평균 매수가</th>
               <th scope="col" className="px-3 py-2.5 text-right">현재가</th>
+              {showAmounts && <th scope="col" className="px-3 py-2.5 text-right">매수원금 / 평가액</th>}
               <th scope="col" className="px-3 py-2.5 text-right">수익률</th>
               <th scope="col" className="px-3 py-2.5 text-right">평가손익</th>
               {showTrend && <th scope="col" className="px-3 py-2.5 text-right">추세 · 추매 판단</th>}
@@ -316,11 +328,25 @@ export function PositionTable({
                   {r.name} <span className="font-mono text-[11px] text-zinc-500">({r.symbol.replace('KRW-', '')})</span>
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-zinc-300">
-                  {r.avgPrice > 0 ? `${Math.round(r.avgPrice).toLocaleString('ko-KR')}원` : '—'}
+                  {formatUnitPrice(r.avgPrice)}
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums text-zinc-200">
-                  {r.currentPrice > 0 ? `${Math.round(r.currentPrice).toLocaleString('ko-KR')}원` : '—'}
+                  {formatUnitPrice(r.currentPrice)}
                 </td>
+                {showAmounts && (
+                  <td className="px-3 py-2.5 text-right tabular-nums text-zinc-300">
+                    {r.costKrw != null || r.evalKrw != null ? (
+                      <>
+                        <div>{r.costKrw != null ? `${Math.round(r.costKrw).toLocaleString('ko-KR')}원` : '—'}</div>
+                        <div className="text-[11px] text-zinc-500">
+                          {r.evalKrw != null ? `${Math.round(r.evalKrw).toLocaleString('ko-KR')}원` : '—'}
+                        </div>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                )}
                 <td className={`px-3 py-2.5 text-right font-semibold tabular-nums ${krPnlColor(r.pnlPct)}`}>
                   {r.pnlPct != null ? `${krPnlPrefix(r.pnlPct)}${Math.abs(r.pnlPct).toFixed(2)}%` : '—'}
                 </td>
@@ -364,8 +390,14 @@ export function PositionTable({
               </div>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-1 font-mono text-[11px] tabular-nums text-zinc-400">
-              <span>평균 {r.avgPrice > 0 ? `${Math.round(r.avgPrice).toLocaleString('ko-KR')}원` : '—'}</span>
-              <span className="text-right">현재 {r.currentPrice > 0 ? `${Math.round(r.currentPrice).toLocaleString('ko-KR')}원` : '—'}</span>
+              <span>평균 {formatUnitPrice(r.avgPrice)}</span>
+              <span className="text-right">현재 {formatUnitPrice(r.currentPrice)}</span>
+              {showAmounts && (r.costKrw != null || r.evalKrw != null) && (
+                <>
+                  <span>매수원금 {r.costKrw != null ? `${Math.round(r.costKrw).toLocaleString('ko-KR')}원` : '—'}</span>
+                  <span className="text-right">평가액 {r.evalKrw != null ? `${Math.round(r.evalKrw).toLocaleString('ko-KR')}원` : '—'}</span>
+                </>
+              )}
               <span className={krPnlColor(r.pnlPct)}>
                 {r.pnlPct != null ? `${krPnlPrefix(r.pnlPct)}${Math.abs(r.pnlPct).toFixed(2)}%` : '—'}
               </span>
