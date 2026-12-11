@@ -14,6 +14,20 @@ from .ledger import decimal_text
 from .reversion_schema import DEFAULT_EXIT_POLICY, POLICIES
 
 PRIMARY = "structure_trailing"
+
+
+def _is_ma_golden_cross(bars: list[dict], short_win: int = 5, long_win: int = 20) -> bool:
+    """Return True when short SMA crosses above long SMA on a bullish latest candle."""
+    if len(bars) < long_win + 1:
+        return False
+    closes = [D(b["close"]) for b in bars[-(long_win + 1) :]]
+    prev_short = sum(closes[-1 - short_win : -1], D(0)) / D(short_win)
+    prev_long = sum(closes[:-1], D(0)) / D(long_win)
+    cur_short = sum(closes[-short_win:], D(0)) / D(short_win)
+    cur_long = sum(closes[1:], D(0)) / D(long_win)
+    last_bar = bars[-1]
+    bullish_candle = D(last_bar["close"]) > D(last_bar["open"])
+    return prev_short <= prev_long and cur_short > cur_long and cur_short > prev_short and bullish_candle
 logger = logging.getLogger("bsb.manual.reversion")
 
 
@@ -91,8 +105,8 @@ class ReversionLab:
                 normalized.append(sym)
         merged["excluded_symbols"] = normalized
         mode = str(merged.get("buy_entry_mode") or "immediate")
-        if mode not in ("immediate", "candle_bounce"):
-            raise ValueError("buy_entry_mode는 immediate 또는 candle_bounce여야 합니다.")
+        if mode not in ("immediate", "candle_bounce", "ma_golden_cross"):
+            raise ValueError("buy_entry_mode는 immediate, candle_bounce, ma_golden_cross 중 하나여야 합니다.")
         merged["buy_entry_mode"] = mode
         merged["split_buy_enabled"] = bool(merged.get("split_buy_enabled", False))
         with self.store.connect() as conn:
@@ -888,6 +902,15 @@ class ReversionLab:
                     watched["first_buy_price"] = price
                     self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac})
                     logger.warning("reversion_watch bounce confirmed (candle_bounce, frac=%s): %s", frac, symbol)
+            elif config.get("buy_entry_mode") == "ma_golden_cross" and not watched.get("bounce_bought"):
+                if _is_ma_golden_cross(bars):
+                    watched["bounce_bought"] = True
+                    split_on = bool(config.get("split_buy_enabled", False))
+                    frac = "0.5" if split_on else "1"
+                    watched["split_step"] = 1 if split_on else 0
+                    watched["first_buy_price"] = price
+                    self.pending_auto_buys.append({"symbol": symbol, "version_id": "reversion_watch", "fraction": frac})
+                    logger.warning("reversion_watch ma_golden_cross confirmed (frac=%s): %s", frac, symbol)
             if config.get("split_buy_enabled") and watched.get("split_step") == 1 and watched.get("first_buy_price"):
                 if price <= D(watched["first_buy_price"]) * D("0.98"):
                     watched["split_step"] = 2

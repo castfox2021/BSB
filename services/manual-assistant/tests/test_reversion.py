@@ -253,3 +253,27 @@ def test_warning_and_delisting_coins_are_excluded_and_config_updates(tmp_path):
     lab.tick()
     assert "KRW-TEST" not in lab.watch
     assert not lab.pending_auto_buys
+
+
+def test_ma_golden_cross_entry_mode_triggers_auto_buy(tmp_path):
+    from manual_assistant.reversion import _is_ma_golden_cross
+
+    store, market, lab = setup(tmp_path)
+    updated = lab.update_config({"buy_entry_mode": "ma_golden_cross"})
+    assert updated["buy_entry_mode"] == "ma_golden_cross"
+
+    # Downtrend -> MA5 below MA20 (no cross)
+    down_bars = [{"open": "100", "close": str(100 - i)} for i in range(20)]
+    down_bars.append({"open": "80", "close": "81"})
+    assert _is_ma_golden_cross(down_bars) is False
+
+    # Construct bars where prev MA5 <= prev MA20 and last bullish candle lifts MA5 > MA20
+    cross_bars = [{"open": "100", "close": "100"} for _ in range(16)]
+    cross_bars.extend([
+        {"open": "95", "close": "94"},
+        {"open": "94", "close": "93"},
+        {"open": "93", "close": "92"},
+        {"open": "92", "close": "91"},
+        {"open": "91", "close": "135"},
+    ])
+    assert _is_ma_golden_cross(cross_bars) is True

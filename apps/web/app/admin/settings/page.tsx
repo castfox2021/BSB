@@ -21,8 +21,9 @@ export default function AdminSettingsPage() {
   const [actionErr, setActionErr] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Simple 1-click entry budget state
+  // Simple 1-click entry budget & entry mode state
   const [entryBudgetInput, setEntryBudgetInput] = useState('6000');
+  const [buyEntryMode, setBuyEntryMode] = useState<'immediate' | 'candle_bounce' | 'ma_golden_cross'>('immediate');
 
   // Collapsible detailed panels (collapsed by default for simplicity)
   const [showDetailedPolicy, setShowDetailedPolicy] = useState(false);
@@ -59,6 +60,13 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     setIsHttps(typeof window !== 'undefined' ? window.location.protocol === 'https:' : true);
+    api<{ buy_entry_mode?: string }>('reversion/config')
+      .then((c) => {
+        if (c?.buy_entry_mode === 'candle_bounce' || c?.buy_entry_mode === 'ma_golden_cross' || c?.buy_entry_mode === 'immediate') {
+          setBuyEntryMode(c.buy_entry_mode);
+        }
+      })
+      .catch(() => {});
     if (showDetailedPolicy) {
       api<Board>('board?buy_page=1&sell_page=1').then(setBoard).catch(() => {});
     }
@@ -75,6 +83,35 @@ export default function AdminSettingsPage() {
       .catch(() => {});
     api<NonNullable<typeof pgStatus>>('admin/pg-migration/status').then(setPgStatus).catch(() => {});
   }, [showSecurityAndSystem, rev]);
+
+  async function saveBuyEntryMode(mode: 'immediate' | 'candle_bounce' | 'ma_golden_cross') {
+    setBusy(true);
+    setActionMsg('');
+    setActionErr('');
+    try {
+      const res = await fetch('/api/manual/reversion/config', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ buy_entry_mode: mode }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setActionErr(d.detail || d.error || '매수 방식 저장 실패');
+        return;
+      }
+      setBuyEntryMode(mode);
+      const label =
+        mode === 'ma_golden_cross'
+          ? '이평선 골든크로스 확인 후 자동매수'
+          : mode === 'candle_bounce'
+            ? '1분봉 양봉 반전 확인 후 자동매수'
+            : '포착 즉시 자동매수';
+      setActionMsg(`급락 반등 매수 방식을 "${label}"(으)로 저장했습니다.`);
+      setRev((v) => v + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveEntryBudget(e: FormEvent) {
     e.preventDefault();
@@ -272,6 +309,31 @@ export default function AdminSettingsPage() {
               매수 금액 저장
             </button>
           </form>
+
+          <div className={`${TOKENS.subCard} space-y-2 p-4`}>
+            <p className="text-[11px] font-medium text-zinc-300">급락 반등 자동매수 진입 방식</p>
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['immediate', '포착 즉시 매수'],
+                ['candle_bounce', '1분봉 양봉 확인 후 매수'],
+                ['ma_golden_cross', '이평선 골든크로스(5>20 + 양봉) 확인 후 매수'],
+              ] as const).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => saveBuyEntryMode(m)}
+                  className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                    buyEntryMode === m
+                      ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                      : 'border-[#1E2536] bg-[#121620] text-zinc-300 hover:border-zinc-500'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">

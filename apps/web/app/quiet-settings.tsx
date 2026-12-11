@@ -36,7 +36,7 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
     cooldown_seconds: number;
     exclude_warning_coins: boolean;
     excluded_symbols: string;
-    buy_entry_mode: 'immediate' | 'candle_bounce';
+    buy_entry_mode: 'immediate' | 'candle_bounce' | 'ma_golden_cross';
     split_buy_enabled: boolean;
   } | null>(null);
   const [revMessage, setRevMessage] = useState('');
@@ -82,7 +82,7 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
       cooldown_seconds?: number;
       exclude_warning_coins?: boolean;
       excluded_symbols?: string[];
-      buy_entry_mode?: 'immediate' | 'candle_bounce';
+      buy_entry_mode?: 'immediate' | 'candle_bounce' | 'ma_golden_cross';
       split_buy_enabled?: boolean;
     }>('reversion/config')
       .then((c) =>
@@ -94,7 +94,12 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
           cooldown_seconds: Number(c.cooldown_seconds ?? 1800),
           exclude_warning_coins: Boolean(c.exclude_warning_coins ?? false),
           excluded_symbols: (c.excluded_symbols ?? []).join(', '),
-          buy_entry_mode: c.buy_entry_mode === 'candle_bounce' ? 'candle_bounce' : 'immediate',
+          buy_entry_mode:
+            c.buy_entry_mode === 'ma_golden_cross'
+              ? 'ma_golden_cross'
+              : c.buy_entry_mode === 'candle_bounce'
+                ? 'candle_bounce'
+                : 'immediate',
           split_buy_enabled: Boolean(c.split_buy_enabled ?? false),
         })
       )
@@ -232,7 +237,7 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
         cooldown_seconds: number;
         exclude_warning_coins: boolean;
         excluded_symbols: string[];
-        buy_entry_mode: 'immediate' | 'candle_bounce';
+        buy_entry_mode: 'immediate' | 'candle_bounce' | 'ma_golden_cross';
         split_buy_enabled: boolean;
       }>('reversion/config', 'PATCH', {
         drop_1m: revConfig.drop_1m.trim(),
@@ -253,7 +258,12 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
         cooldown_seconds: Number(updated.cooldown_seconds),
         exclude_warning_coins: Boolean(updated.exclude_warning_coins),
         excluded_symbols: (updated.excluded_symbols ?? []).join(', '),
-        buy_entry_mode: updated.buy_entry_mode === 'candle_bounce' ? 'candle_bounce' : 'immediate',
+        buy_entry_mode:
+          updated.buy_entry_mode === 'ma_golden_cross'
+            ? 'ma_golden_cross'
+            : updated.buy_entry_mode === 'candle_bounce'
+              ? 'candle_bounce'
+              : 'immediate',
         split_buy_enabled: Boolean(updated.split_buy_enabled),
       });
       setRevMessage('급락 반등 포착 기준을 저장했습니다.');
@@ -418,11 +428,15 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
                 className={`${input} mt-1.5 block w-full font-sans`}
                 value={revConfig.buy_entry_mode}
                 onChange={(e) =>
-                  setRevConfig({ ...revConfig, buy_entry_mode: e.target.value as 'immediate' | 'candle_bounce' })
+                  setRevConfig({
+                    ...revConfig,
+                    buy_entry_mode: e.target.value as 'immediate' | 'candle_bounce' | 'ma_golden_cross',
+                  })
                 }
               >
                 <option value="immediate">포착 즉시 매수1호가 지정가 (빠른 진입)</option>
                 <option value="candle_bounce">1분봉 양봉 반전 확인 후 매수1호가 지정가 (떨어지는 칼날 완화)</option>
+                <option value="ma_golden_cross">이동평균선 골든크로스(5선 &gt; 20선 상향 돌파 + 양봉) 확인 후 자동매수</option>
               </select>
             </label>
             <label className="block text-xs font-medium text-zinc-300">
