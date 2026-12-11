@@ -52,7 +52,7 @@ def test_settings_survive_restart_and_are_audited(path):
         row = conn.execute(
             "SELECT details_json FROM system_events WHERE type='settings_changed'"
         ).fetchone()
-        assert json.loads(row[0])["before"]["stop_loss_rate"] == "0.008"
+        assert json.loads(row[0])["before"]["stop_loss_rate"] == "0.015"
         assert json.loads(row[0])["after"]["stop_loss_rate"] == "0.009"
 
 

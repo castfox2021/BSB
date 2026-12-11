@@ -134,7 +134,7 @@ export default function AdminSettingsPage() {
         body: '{}',
       });
       if (res.ok) {
-        setActionMsg('긴급 안전 초기화 완료: 자동매수 OFF · 150,000원 / 50,000원 / 3,000원 복원');
+        setActionMsg('긴급 안전 초기화 완료: 자동매수 OFF · 150,000원 / 6,000원 / 3,000원 복원');
         setRev((v) => v + 1);
         await refreshStatus();
       }
@@ -309,7 +309,7 @@ export default function AdminSettingsPage() {
                   <StatusBadge tone="warn" label="보호 동작" />
                 </div>
                 <p className="mt-1.5 text-zinc-400">
-                  자동매수 OFF · 150,000원 / 50,000원 / 3,000원 안전 한도로 복원합니다.
+                  자동매수 OFF · 150,000원 / 6,000원 / 3,000원 안전 한도로 복원합니다.
                 </p>
               </div>
               <button
@@ -318,7 +318,7 @@ export default function AdminSettingsPage() {
                 onClick={() => setConfirmSafetyResetOpen(true)}
                 className="w-fit rounded-lg border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 font-semibold text-amber-300 hover:bg-amber-500/25 disabled:opacity-40"
               >
-                안전 초기화 (자동매수 OFF · 15만/5만/3천원)
+                안전 초기화 (자동매수 OFF · 15만/6천/3천원)
               </button>
             </div>
           </div>
@@ -607,7 +607,7 @@ export default function AdminSettingsPage() {
       {/* 안전 초기화 전/후 비교 표 */}
       <ConfirmActionDialog
         open={confirmSafetyResetOpen}
-        title="안전 초기화 확인 (자동매수 OFF · 15만/5만/3천원)"
+        title="안전 초기화 확인 (자동매수 OFF · 15만/6천/3천원)"
         description="실행 시 아래 표와 같이 자본 한도와 자동매수 설정이 안전한 기본값으로 변경됩니다."
         confirmLabel="안전 초기화 실행"
         tone="warn"
@@ -633,7 +633,7 @@ export default function AdminSettingsPage() {
               <tr>
                 <td className="px-3 py-2 text-zinc-300">1회 매수</td>
                 <td className="px-3 py-2 text-right text-zinc-400">{formatKrw(status.policy?.max_entry_krw)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-emerald-300">50,000원</td>
+                <td className="px-3 py-2 text-right font-semibold text-emerald-300">6,000원</td>
               </tr>
               <tr>
                 <td className="px-3 py-2 text-zinc-300">일일 손실</td>

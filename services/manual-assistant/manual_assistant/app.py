@@ -722,6 +722,7 @@ def create_app(
     async def admin_safety_reset(request: Request):
         await body(request)
         safe_defaults = Settings().model_dump()
+        safe_defaults["max_entry_krw"] = "6000"
         safe_defaults["stop_loss_rate"] = "0.015"
         safe_defaults["auto_buy_only"] = False
         store.save_settings(safe_defaults)

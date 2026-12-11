@@ -714,7 +714,7 @@ class Engine:
                 self.store.audit(conn, "auto_buy_skipped", {"reason": "api_not_configured", "count": len(pending)})
             return
         from .manual_orders import OrderTransport
-        budget = D(str(policy.get("max_entry_krw") or "50000"))
+        budget = D(str(policy.get("max_entry_krw") or "6000"))
         if budget <= 0:
             return
         seen_symbols: set[str] = set()

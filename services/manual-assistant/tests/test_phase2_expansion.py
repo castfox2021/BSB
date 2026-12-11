@@ -688,7 +688,7 @@ def test_member_audit_logs_and_admin_safety_reset(tmp_path):
         s = res.json()["settings"]
         assert s["auto_buy_only"] is False
         assert s["initial_capital_krw"] == "150000"
-        assert s["max_entry_krw"] == "50000"
+        assert s["max_entry_krw"] == "6000"
         assert s["daily_loss_alert_krw"] == "3000"
         assert s["stop_loss_rate"] == "0.015"
 

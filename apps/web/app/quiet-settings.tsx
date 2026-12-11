@@ -533,12 +533,21 @@ export default function QuietSettings({ board, onSaved }: { board: Board | null;
             </div>
 
             <div>
-              <label className="text-xs font-medium text-zinc-300">1회 최대 매수 금액 (원)</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-zinc-300">1회 최대 매수 금액 (원)</label>
+                <button
+                  type="button"
+                  className={btnQuick}
+                  onClick={() => setForm({ ...form, max_entry_krw: '6000' })}
+                >
+                  6,000원
+                </button>
+              </div>
               <input
                 aria-label="1회 최대 매수 금액"
                 type="number"
-                step="10000"
-                min="10000"
+                step="1000"
+                min="5000"
                 className={`${input} mt-2 block w-full`}
                 value={form.max_entry_krw}
                 onChange={(e) => setForm({ ...form, max_entry_krw: e.target.value })}
