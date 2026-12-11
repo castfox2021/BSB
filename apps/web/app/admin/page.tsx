@@ -116,7 +116,13 @@ export default function AdminHomePage() {
           <MetricCard
             label="주문 가능 원화"
             value={formatKrw(krwAvail)}
-            subtext={status.privateConnected ? '빗썸 실전 계좌' : 'API 미연결'}
+            subtext={
+              status.privateConnected || accounts.length > 0
+                ? '빗썸 실전 계좌'
+                : status.phase === 'loading'
+                  ? '확인 중...'
+                  : 'API 미연결'
+            }
           />
           <MetricCard
             label="보유 종목 미실현손익"

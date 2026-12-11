@@ -39,7 +39,7 @@ export function krPnlColor(v: number | string | null | undefined): string {
 export function krPnlPrefix(v: number | string | null | undefined): string {
   const n = Number(v ?? 0);
   if (!Number.isFinite(n) || n === 0) return '';
-  return n > 0 ? '▲ +' : '▼ ';
+  return n > 0 ? '▲ ' : '▼ ';
 }
 
 export function formatKrw(v: number | string | null | undefined, signed = false): string {
