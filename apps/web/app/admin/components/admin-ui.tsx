@@ -378,7 +378,7 @@ export type PositionRow = {
   sellLabel?: string;
 };
 
-function formatUnitPrice(p: number): string {
+export function formatUnitPrice(p: number): string {
   if (!(p > 0)) return '—';
   if (p < 100) {
     return `${p.toLocaleString('ko-KR', { maximumFractionDigits: p < 10 ? 4 : 2 })}원`;

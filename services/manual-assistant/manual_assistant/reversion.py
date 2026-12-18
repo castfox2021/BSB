@@ -30,6 +30,15 @@ def _is_ma_golden_cross(bars: list[dict], short_win: int = 5, long_win: int = 20
     return prev_short <= prev_long and cur_short > cur_long and cur_short > prev_short and bullish_candle
 
 
+def _fmt_krw_price(p: D) -> str:
+    """Format KRW unit price with decimals for sub-100 KRW coins."""
+    if p >= D(100):
+        return f"{int(round(p)):,}원"
+    if p >= D(10):
+        return f"{p:.2f}".rstrip("0").rstrip(".") + "원"
+    return f"{p:.4f}".rstrip("0").rstrip(".") + "원"
+
+
 def _compute_trend_guidance(
     bars: list[dict],
     avg_price: D | None = None,
@@ -51,26 +60,33 @@ def _compute_trend_guidance(
                 "sell_advice": "평균 매수가 정보가 없어 목표가를 계산할 수 없습니다.",
             }
         be = avg_price * D("1.005")
-        t1 = avg_price * D("1.025")
-        t2 = avg_price * D("1.05")
+        t1 = avg_price * D("1.05")
+        t2 = avg_price * D("1.10")
         sl = avg_price * D("0.95")
         ret_pct = ((cur / avg_price) - D(1)) * D(100) if cur > 0 else D(0)
-        if ret_pct >= D("2.0"):
+        if ret_pct <= D("-5.0"):
+            s_label = "손절 필요 (-5% 이탈)"
+            s_advice = f"손절 기준(-5%, {_fmt_krw_price(sl)})을 이탈했습니다. 추매는 멈추고 손절 또는 본전가({_fmt_krw_price(be)}) 반등 시 정리하세요."
+        elif ret_pct >= D("5.0"):
             if trend_code == "UP":
-                s_label = "익절권 · 추세 추적"
-                s_advice = f"+2% 이상 수익 구간입니다. 상승 중이므로 최고가 대비 -1% 이탈 시 매도하세요. (2차 목표 {int(t2):,}원)"
+                s_label = f"상승 중 · 10% 매도 추천 ({_fmt_krw_price(t2)})"
+                s_advice = f"+5% 이상 수익이며 상승 추세입니다. +10% 목표가({_fmt_krw_price(t2)}) 부근 매도 또는 최고가 대비 -1% 이탈 시 익절하세요."
             else:
-                s_label = "익절권 · 분할/전량 매도"
-                s_advice = f"+2% 이상 수익 구간에서 탄력이 둔화되었습니다. 현재가 부근에서 익절 매도를 권장합니다."
+                s_label = "5% 익절 매도 추천"
+                s_advice = "+5% 이상 수익 구간에서 탄력이 둔화되었습니다. 현재가 부근에서 익절 매도를 권장합니다."
+        elif ret_pct >= D("2.0"):
+            if trend_code == "UP":
+                s_label = f"상승 중 · 5% 목표 ({_fmt_krw_price(t1)})"
+                s_advice = f"+2% 이상 수익이며 상승 중입니다. 1차 +5%({_fmt_krw_price(t1)})까지 보유 후 흐름에 따라 +10%({_fmt_krw_price(t2)})를 노리세요."
+            else:
+                s_label = "익절권 · 분할 매도 추천"
+                s_advice = "+2% 이상 수익 구간입니다. 상승 탄력이 약하므로 분할 익절 매도를 권장합니다."
         elif ret_pct >= D(0):
-            s_label = f"목표 {int(t1):,}원"
-            s_advice = f"본전가({int(be):,}원) 이상입니다. 1차 목표 {int(t1):,}원(+2.5%) 도달 시 매도를 고려하세요."
-        elif ret_pct >= D("-5.0"):
-            s_label = f"본전 {int(be):,}원"
-            s_advice = f"소폭 하락 구간입니다. 반등 시 본전가({int(be):,}원) 또는 1차 목표({int(t1):,}원)를 목표로 대응하세요."
+            s_label = f"보유 · +5% 목표 ({_fmt_krw_price(t1)})"
+            s_advice = f"본전가({_fmt_krw_price(be)}) 이상입니다. +5% 목표가({_fmt_krw_price(t1)}) 도달 시 매도를 고려하세요."
         else:
-            s_label = f"손절/반등 {int(be):,}원"
-            s_advice = f"-5% 이상 하락 구간입니다. 추매는 피하고, 반등 시 본전가({int(be):,}원) 회복 여부 또는 손절(-5%선 {int(sl):,}원)을 판단하세요."
+            s_label = f"관망 · 본전 {_fmt_krw_price(be)}"
+            s_advice = f"손절선({_fmt_krw_price(sl)}, -5%) 위에서 등락 중입니다. 반등 시 본전가({_fmt_krw_price(be)}) 또는 +5%({_fmt_krw_price(t1)})를 목표로 대응하세요."
         return {
             "breakeven_price": decimal_text(be),
             "target1_price": decimal_text(t1),

@@ -461,9 +461,16 @@ def create_app(
             if not cur or cur == "KRW":
                 continue
             sym = f"KRW-{cur}"
-            avg_p = D(str(acc.get("average_price") or "0")) if acc.get("average_price") else None
+            try:
+                avg_p = Decimal(str(acc.get("average_price") or "0")) if acc.get("average_price") else None
+            except InvalidOperation:
+                avg_p = None
             ticker = mkt.latest.get(sym, {}).get("ticker") if getattr(mkt, "latest", None) else None
-            cur_p = D(str(ticker["price"])) if ticker and ticker.get("price") else None
+            raw_cur = (ticker.get("trade_price") or ticker.get("price")) if isinstance(ticker, dict) else None
+            try:
+                cur_p = Decimal(str(raw_cur)) if raw_cur else None
+            except InvalidOperation:
+                cur_p = None
             bars = mkt.book.load_contiguous(sym, limit=30) if getattr(mkt, "book", None) else []
             out[sym] = _compute_trend_guidance(bars, avg_price=avg_p, current_price=cur_p)
         return {"items": out}
