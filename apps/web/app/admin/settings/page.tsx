@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import AdminShell from '../admin-shell';
 import {
+  BuyControlPanel,
   ConfirmActionDialog,
   RiskBanner,
   SectionHeader,
@@ -32,7 +33,6 @@ export default function AdminSettingsPage() {
   // Dialog states
   const [confirmAutoBuyOpen, setConfirmAutoBuyOpen] = useState(false);
   const [confirmSafetyResetOpen, setConfirmSafetyResetOpen] = useState(false);
-  const [confirmEmergencyStopOpen, setConfirmEmergencyStopOpen] = useState(false);
 
   // Security & MFA states
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -156,25 +156,6 @@ export default function AdminSettingsPage() {
     } finally {
       setBusy(false);
       setConfirmAutoBuyOpen(false);
-    }
-  }
-
-  async function runControlAction(action: 'stop' | 'emergency-stop') {
-    setBusy(true);
-    setActionMsg('');
-    try {
-      const res = await fetch('/api/manual/trading/control', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ action }),
-      });
-      if (res.ok) {
-        setActionMsg(action === 'emergency-stop' ? '긴급 정지(EMERGENCY_STOP)를 발동했습니다.' : '긴급 정지를 해제(STOPPED)했습니다.');
-        await refreshStatus();
-      }
-    } finally {
-      setBusy(false);
-      setConfirmEmergencyStopOpen(false);
     }
   }
 
@@ -335,6 +316,13 @@ export default function AdminSettingsPage() {
             </div>
           </div>
 
+          <BuyControlPanel
+            controlState={status.controlState}
+            marketConnected={status.marketConnected}
+            privateConnected={status.privateConnected}
+            onChanged={refreshStatus}
+          />
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               <button
@@ -345,25 +333,6 @@ export default function AdminSettingsPage() {
               >
                 안전 초기화 (15만/6천/3천원)
               </button>
-              {status.controlState === 'EMERGENCY_STOP' ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => runControlAction('stop')}
-                  className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 font-semibold text-emerald-300"
-                >
-                  긴급 정지 해제 (급락 반등 재개)
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setConfirmEmergencyStopOpen(true)}
-                  className="rounded-lg border border-red-500/50 bg-red-500/15 px-3.5 py-2 font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-40"
-                >
-                  긴급 정지 (전체 매수 차단)
-                </button>
-              )}
             </div>
             <span className="font-mono text-[11px] text-zinc-400">
               현재: 1회 {formatKrw(status.policy?.max_entry_krw)} · 기준자본 {formatKrw(status.policy?.initial_capital_krw)}
@@ -572,17 +541,6 @@ export default function AdminSettingsPage() {
           </table>
         </div>
       </ConfirmActionDialog>
-
-      <ConfirmActionDialog
-        open={confirmEmergencyStopOpen}
-        title="긴급 정지(EMERGENCY_STOP) 발동"
-        description="급락 반등 포함 모든 자동 매수를 즉시 차단합니다."
-        confirmLabel="긴급 정지 실행"
-        tone="danger"
-        busy={busy}
-        onCancel={() => setConfirmEmergencyStopOpen(false)}
-        onConfirm={() => runControlAction('emergency-stop')}
-      />
     </AdminShell>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdminShell from './admin-shell';
 import {
+  BuyControlPanel,
   DetailDrawer,
   EmptyState,
   MetricCard,
@@ -53,7 +54,7 @@ function entryModeMeta(mode?: string): { label: string; tone: 'buy' | 'ok' | 'wa
 }
 
 export default function AdminHomePage() {
-  const { status } = useAdminStatus();
+  const { status, refreshStatus } = useAdminStatus();
   const [accounts, setAccounts] = useState<RealAccount[]>([]);
   const [prices, setPrices] = useState<Record<string, number>>({});
   const [names, setNames] = useState<Record<string, string>>({});
@@ -152,6 +153,13 @@ export default function AdminHomePage() {
     <AdminShell>
       <div className="space-y-6">
         {fetchError && <RiskBanner tone="danger" title="데이터 연결 오류" message={fetchError} />}
+
+        <BuyControlPanel
+          controlState={status.controlState}
+          marketConnected={status.marketConnected}
+          privateConnected={status.privateConnected}
+          onChanged={refreshStatus}
+        />
 
         {/* 1행: 핵심 4칸 */}
         <section aria-label="핵심 계좌 요약" className="grid grid-cols-2 gap-4 lg:grid-cols-4">

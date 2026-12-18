@@ -117,6 +117,105 @@ export function AdminStatusBar({ status }: { status: UnifiedAdminStatus }) {
   );
 }
 
+export function BuyControlPanel({
+  controlState,
+  marketConnected,
+  privateConnected,
+  onChanged,
+}: {
+  controlState: string;
+  marketConnected: boolean;
+  privateConnected: boolean;
+  onChanged?: () => Promise<void> | void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+
+  const isLoading = controlState === 'UNKNOWN';
+  const isStopped = controlState === 'EMERGENCY_STOP';
+
+  async function handleControl(action: 'stop' | 'emergency-stop') {
+    setBusy(true);
+    setMsg('');
+    setErr('');
+    try {
+      const res = await fetch('/api/manual/trading/control', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setErr(d.detail || d.error || `요청 실패 (${res.status})`);
+        return;
+      }
+      setMsg(action === 'stop' ? '매수를 시작했습니다. 조건 포착 시 자동 매수합니다.' : '매수를 중지했습니다. 신규 자동 매수가 차단됩니다.');
+      await onChanged?.();
+    } catch {
+      setErr('서버와 통신하지 못했습니다.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="자동 매수 시작 및 중지" className={`${TOKENS.card} space-y-3 p-4 sm:p-5`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-zinc-100">자동 매수 제어</h2>
+          {!isLoading && (
+            <StatusBadge
+              tone={isStopped ? 'danger' : 'buy'}
+              label={isStopped ? '현재 매수 중지됨' : '현재 매수 실행 중'}
+            />
+          )}
+        </div>
+        {!isLoading && !isStopped && (!marketConnected || !privateConnected) && (
+          <span className="text-xs text-amber-300">시세 또는 API 연결 확인 중 (연결 완료 시 자동 매수)</span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          disabled={busy || isLoading}
+          onClick={() => handleControl('stop')}
+          className={`flex flex-col items-center justify-center rounded-xl px-4 py-4 text-center transition disabled:opacity-40 ${
+            !isLoading && !isStopped
+              ? 'border-2 border-emerald-400 bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40'
+              : 'border border-emerald-500/50 bg-emerald-600/20 text-emerald-200 hover:bg-emerald-500/30'
+          }`}
+        >
+          <span className="text-base font-bold sm:text-lg">▶ 매수 시작</span>
+          <span className="mt-1 text-[11px] text-emerald-300/80">
+            {!isLoading && !isStopped ? '실행 중' : '눌러서 매수 켜기'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          disabled={busy || isLoading}
+          onClick={() => handleControl('emergency-stop')}
+          className={`flex flex-col items-center justify-center rounded-xl px-4 py-4 text-center transition disabled:opacity-40 ${
+            isStopped
+              ? 'border-2 border-rose-400 bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/40'
+              : 'border border-rose-500/50 bg-rose-600/20 text-rose-200 hover:bg-rose-500/30'
+          }`}
+        >
+          <span className="text-base font-bold sm:text-lg">■ 매수 중지</span>
+          <span className="mt-1 text-[11px] text-rose-300/80">
+            {isStopped ? '중지됨' : '눌러서 매수 끄기'}
+          </span>
+        </button>
+      </div>
+
+      {msg && <p className="text-xs text-emerald-300">{msg}</p>}
+      {err && <p className="text-xs text-rose-300">{err}</p>}
+    </section>
+  );
+}
+
 export function MetricCard({
   label,
   value,
