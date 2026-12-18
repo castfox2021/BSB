@@ -1,15 +1,10 @@
 'use client';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AdminStatusBar } from './components/admin-ui';
 import { TOKENS } from './design-tokens';
-import {
-  AdminStatusContext,
-  fetchUnifiedAdminStatus,
-  INITIAL_ADMIN_STATUS,
-  UnifiedAdminStatus,
-} from './runtime-status';
+import { useAdminStatus } from './runtime-status';
 
 const adminMenus = [
   { href: '/admin', label: '홈', match: (p: string) => p === '/admin' },
@@ -25,29 +20,8 @@ const adminMenus = [
 export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [status, setStatus] = useState<UnifiedAdminStatus>(INITIAL_ADMIN_STATUS);
+  const { status } = useAdminStatus();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const refreshStatus = useCallback(async () => {
-    const next = await fetchUnifiedAdminStatus();
-    setStatus(next);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    fetchUnifiedAdminStatus().then((next) => {
-      if (active) setStatus(next);
-    });
-    const timer = setInterval(() => {
-      fetchUnifiedAdminStatus().then((next) => {
-        if (active) setStatus(next);
-      });
-    }, 5000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [pathname]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -63,7 +37,6 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AdminStatusContext.Provider value={{ status, refreshStatus }}>
       <div className={`min-h-screen ${TOKENS.bg} pb-16 text-zinc-100 sm:pb-8`}>
         <header className="sticky top-0 z-30 border-b border-[#1E2536] bg-[#0B0E14]/95 backdrop-blur">
           <div className={`${TOKENS.container} py-3`}>
@@ -162,6 +135,5 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           })}
         </nav>
       </div>
-    </AdminStatusContext.Provider>
   );
 }
