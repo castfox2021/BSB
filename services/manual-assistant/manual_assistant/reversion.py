@@ -204,11 +204,18 @@ class ReversionLab:
         raw_excluded = merged.get("excluded_symbols", [])
         if isinstance(raw_excluded, str):
             raw_excluded = [s.strip() for s in raw_excluded.split(",") if s.strip()]
+        meta_map = getattr(self.market, "market_metadata", {}) if self.market else {}
+        korean_to_symbol = {
+            str(m.get("korean_name") or "").strip(): k
+            for k, m in meta_map.items()
+            if m.get("korean_name")
+        }
         normalized = []
         for s in raw_excluded:
-            sym = str(s).strip().upper()
-            if not sym:
+            raw_s = str(s).strip()
+            if not raw_s:
                 continue
+            sym = korean_to_symbol.get(raw_s) or raw_s.upper()
             if not sym.startswith("KRW-"):
                 sym = f"KRW-{sym}"
             if sym not in normalized:

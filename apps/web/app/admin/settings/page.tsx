@@ -25,6 +25,9 @@ export default function AdminSettingsPage() {
   // Simple 1-click entry budget & entry mode state
   const [entryBudgetInput, setEntryBudgetInput] = useState('6000');
   const [buyEntryMode, setBuyEntryMode] = useState<'immediate' | 'candle_bounce' | 'ma_golden_cross'>('immediate');
+  const [excludedSymbols, setExcludedSymbols] = useState<string[]>([]);
+  const [excludeInput, setExcludeInput] = useState('');
+  const [coinNames, setCoinNames] = useState<Record<string, string>>({});
 
   // Collapsible detailed panels (collapsed by default for simplicity)
   const [showDetailedPolicy, setShowDetailedPolicy] = useState(false);
@@ -60,11 +63,23 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     setIsHttps(typeof window !== 'undefined' ? window.location.protocol === 'https:' : true);
-    api<{ buy_entry_mode?: string }>('reversion/config')
+    api<{ buy_entry_mode?: string; excluded_symbols?: string[] }>('reversion/config')
       .then((c) => {
         if (c?.buy_entry_mode === 'candle_bounce' || c?.buy_entry_mode === 'ma_golden_cross' || c?.buy_entry_mode === 'immediate') {
           setBuyEntryMode(c.buy_entry_mode);
         }
+        if (Array.isArray(c?.excluded_symbols)) {
+          setExcludedSymbols(c.excluded_symbols);
+        }
+      })
+      .catch(() => {});
+    api<{ items?: { symbol: string; coin_name?: string }[] }>('public/market/tickers?limit=500')
+      .then((t) => {
+        const map: Record<string, string> = {};
+        for (const item of t.items ?? []) {
+          if (item.coin_name) map[item.symbol] = item.coin_name;
+        }
+        setCoinNames(map);
       })
       .catch(() => {});
     if (showDetailedPolicy) {
@@ -83,6 +98,62 @@ export default function AdminSettingsPage() {
       .catch(() => {});
     api<NonNullable<typeof pgStatus>>('admin/pg-migration/status').then(setPgStatus).catch(() => {});
   }, [showSecurityAndSystem, rev]);
+
+  async function saveExcludedSymbols(nextList: string[], successMsg: string) {
+    setBusy(true);
+    setActionMsg('');
+    setActionErr('');
+    try {
+      const res = await fetch('/api/manual/reversion/config', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ excluded_symbols: nextList }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionErr(d.detail || d.error || '매수 금지 종목 저장 실패');
+        return;
+      }
+      setExcludedSymbols(Array.isArray(d.excluded_symbols) ? d.excluded_symbols : nextList);
+      setActionMsg(successMsg);
+      setRev((v) => v + 1);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function resolveSymbolInput(raw: string): string[] {
+    const koreanToSym: Record<string, string> = {};
+    for (const [sym, cname] of Object.entries(coinNames)) {
+      if (cname) koreanToSym[cname.trim().toLowerCase()] = sym;
+    }
+    const out: string[] = [];
+    for (const part of raw.split(',')) {
+      const token = part.trim();
+      if (!token) continue;
+      const byKorean = koreanToSym[token.toLowerCase()];
+      const sym = byKorean ?? (token.toUpperCase().startsWith('KRW-') ? token.toUpperCase() : `KRW-${token.toUpperCase()}`);
+      if (!out.includes(sym)) out.push(sym);
+    }
+    return out;
+  }
+
+  async function addExcludedFromInput(e: FormEvent) {
+    e.preventDefault();
+    const toAdd = resolveSymbolInput(excludeInput);
+    if (toAdd.length === 0) return;
+    const merged = [...excludedSymbols];
+    for (const s of toAdd) {
+      if (!merged.includes(s)) merged.push(s);
+    }
+    setExcludeInput('');
+    await saveExcludedSymbols(merged, `매수 금지 종목에 ${toAdd.map((s) => coinNames[s] ? `${coinNames[s]}(${s.replace('KRW-', '')})` : s.replace('KRW-', '')).join(', ')}을(를) 추가했습니다.`);
+  }
+
+  async function removeExcludedSymbol(sym: string) {
+    const nextList = excludedSymbols.filter((s) => s !== sym);
+    await saveExcludedSymbols(nextList, `${coinNames[sym] ? `${coinNames[sym]}(${sym.replace('KRW-', '')})` : sym.replace('KRW-', '')} 매수 금지를 해제했습니다.`);
+  }
 
   async function saveBuyEntryMode(mode: 'immediate' | 'candle_bounce' | 'ma_golden_cross') {
     setBusy(true);
@@ -322,6 +393,57 @@ export default function AdminSettingsPage() {
             privateConnected={status.privateConnected}
             onChanged={refreshStatus}
           />
+
+          <div className={`${TOKENS.subCard} space-y-3 p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-zinc-200">매수 금지 종목 (자동매수 제외)</p>
+                <p className="text-[11px] text-zinc-400">입력한 종목은 급락 반등·골든크로스·일반 자동매수에서 모두 제외됩니다.</p>
+              </div>
+              <span className="font-mono text-[11px] text-zinc-400">현재 {excludedSymbols.length}종목</span>
+            </div>
+            <form onSubmit={addExcludedFromInput} className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={excludeInput}
+                onChange={(e) => setExcludeInput(e.target.value)}
+                placeholder="종목명 또는 심볼 입력 (예: 시바이누, SHIB)"
+                className="min-w-[220px] flex-1 rounded-lg border border-[#1E2536] bg-[#0B0E14] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500"
+              />
+              <button
+                type="submit"
+                disabled={busy || !excludeInput.trim()}
+                className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/25 disabled:opacity-40"
+              >
+                매수 금지 추가
+              </button>
+            </form>
+            {excludedSymbols.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {excludedSymbols.map((sym) => {
+                  const cname = coinNames[sym];
+                  const shortSym = sym.replace('KRW-', '');
+                  return (
+                    <span
+                      key={sym}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-200"
+                    >
+                      <span>{cname ? `${cname} (${shortSym})` : shortSym}</span>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={`${shortSym} 매수 금지 해제`}
+                        onClick={() => removeExcludedSymbol(sym)}
+                        className="rounded px-1 text-rose-300 hover:bg-rose-500/25 disabled:opacity-40"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">

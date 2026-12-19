@@ -737,6 +737,11 @@ class Engine:
                         self.store.audit(conn, "auto_buy_skipped", {"symbol": symbol, "reason": f"market_unsafe:{safe_reason}"})
                     continue
             rev_cfg = self.reversion.config()
+            if symbol in (rev_cfg.get("excluded_symbols") or []):
+                logger.warning("auto_buy skipped (%s): excluded_symbol", symbol)
+                with self.store.connect() as conn:
+                    self.store.audit(conn, "auto_buy_skipped", {"symbol": symbol, "reason": "excluded_symbol"})
+                continue
             if self.reversion._is_warning_or_suspended(symbol, {}, rev_cfg):
                 logger.warning("auto_buy skipped (%s): market_warning/delisting excluded", symbol)
                 with self.store.connect() as conn:
